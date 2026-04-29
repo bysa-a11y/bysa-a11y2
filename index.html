@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 多智能体竞品情报站 - 控制台</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: auto; }
+        .header { background: #1890ff; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .input-group { display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 1px solid #d9d9d9; border-radius: 4px; outline: none; }
+        button { padding: 12px 24px; background: #1890ff; color: white; border: none; border-radius: 4px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #40a9ff; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background: #fafafa; text-align: left; padding: 15px; border-bottom: 2px solid #f0f0f0; }
+        td { padding: 15px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
+        .status-running { color: #faad14; font-weight: bold; }
+        .status-completed { color: #52c41a; font-weight: bold; }
+        .status-pending { color: #8c8c8c; }
+        pre { background: #f9f9f9; padding: 10px; border-radius: 4px; white-space: pre-wrap; font-size: 13px; color: #333; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Multi-Agent Intelligence Console</h1>
+            <p>全自动竞品搜集、长链推理分析与自动化简报系统</p>
+        </div>
+
+        <div class="card">
+            <h3>新建调研任务</h3>
+            <div class="input-group">
+                <input type="text" id="topic" placeholder="例如：2026年折叠屏手机市场调研">
+                <button onclick="submitTask()">启动 Agent 集群</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>任务实时监控</h3>
+            <table id="taskTable">
+                <thead>
+                    <tr>
+                        <th width="15%">任务ID</th>
+                        <th width="20%">调研主题</th>
+                        <th width="10%">状态</th>
+                        <th width="55%">Agent 输出成果</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function submitTask() {
+            const topic = document.getElementById('topic').value;
+            if(!topic) return alert('请输入调研主题');
+            try {
+                const res = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({topic})
+                });
+                const data = await res.json();
+                document.getElementById('topic').value = '';
+                loadTasks();
+            } catch (e) {
+                alert('任务提交失败，请确保后端已启动');
+            }
+        }
+
+        async function loadTasks() {
+            try {
+                const res = await fetch('/api/tasks');
+                const data = await res.json();
+                const tbody = document.querySelector('#taskTable tbody');
+                tbody.innerHTML = data.map(t => {
+                    let statusClass = 'status-' + t.status.toLowerCase();
+                    return `
+                        <tr>
+                            <td><code>${t.id.slice(0,8)}</code></td>
+                            <td>${t.topic}</td>
+                            <td class="${statusClass}">${t.status}</td>
+                            <td>${t.result ? '<pre>' + t.result + '</pre>' : '<i>Agent 正在执行长链推理...</i>'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error("Failed to load tasks");
+            }
+        }
+
+        setInterval(loadTasks, 3000);
+        loadTasks();
+    </script>
+</body>
+</html>
